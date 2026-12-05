@@ -50,7 +50,7 @@ STUBS = {
  public static final int MODE_PRIVATE=0; private static final java.util.Map<String,SharedPreferences> prefs=new java.util.HashMap<>();
  public SharedPreferences getSharedPreferences(String name,int mode){if(mode!=MODE_PRIVATE)throw new AssertionError("unexpected preference mode");
   String key=root.getAbsolutePath()+"/"+name; return prefs.computeIfAbsent(key,k->new MemoryPreferences());}
- public final String getString(int id,Object... args){if(id>=7&&id<=15||id>=113&&id<=115||id>=134&&id<=138||id>=193&&id<=197)return "L"+id;   // 游戏库页面文案（115：导入进度；134–138：原地使用；193–197：装好的玩家句与原地核对进度）
+ public final String getString(int id,Object... args){if(id>=7&&id<=15||id>=113&&id<=115||id>=134&&id<=138||id>=193&&id<=197||id==230)return "L"+id;   // 230：面板关闭钮   // 游戏库页面文案（115：导入进度；134–138：原地使用；193–197：装好的玩家句与原地核对进度）
   if(id>=100&&id<113||id>=130&&id<=133)return id==100?"PLAYER_ERR "+java.util.Arrays.toString(args):"E"+id;   // PlayerError 玩家文案（130–133：原地读取的报错）；116–118 保存诊断不许被要
   throw new AssertionError("diagnostic string unexpectedly requested");}
  private static class MemoryPreferences implements SharedPreferences {
@@ -97,7 +97,7 @@ STUBS = {
  public void setClipData(ClipData value){throw new AssertionError("diagnostic share unexpectedly called");}
  public static Intent createChooser(Intent intent,CharSequence title){throw new AssertionError("diagnostic share unexpectedly called");}
  public Intent addCategory(String category){throw new AssertionError("diagnostic save unexpectedly called");} }''',
-'android/view/View.java': '''package android.view; public class View { public static final int VISIBLE=0, GONE=8; public void setBackgroundColor(int c){} public void setPadding(int a,int b,int c,int d){} private int vis; public void setVisibility(int v){vis=v;} public int getVisibility(){return vis;} public interface OnClickListener {void onClick(View v);} public void setEnabled(boolean enabled){throw new AssertionError("diagnostic export unexpectedly called");}
+'android/view/View.java': '''package android.view; public class View { public static final int VISIBLE=0, GONE=8; public View(){} public View(android.content.Context c){} public void setBackgroundColor(int c){} public void setPadding(int a,int b,int c,int d){} private int vis; public void setVisibility(int v){vis=v;} public int getVisibility(){return vis;} public interface OnClickListener {void onClick(View v);} public void setOnClickListener(OnClickListener l){} public void setEnabled(boolean enabled){throw new AssertionError("diagnostic export unexpectedly called");}
  private static int nextId=1; private int id; public static int generateViewId(){return nextId++;} public void setId(int v){id=v;} public int getId(){return id;}
  public Object layoutParams; public void setLayoutParams(Object p){layoutParams=p;} }''',
 'android/widget/TextView.java': '''package android.widget; import android.view.View; import android.content.Context; import java.util.concurrent.*;
@@ -136,13 +136,22 @@ STUBS = {
  static FirstRunGuide showIfFirst(android.app.Activity a){return null;} void dismiss(){} }''',
 'android/widget/ScrollView.java': '''package android.widget; import android.content.Context; import android.view.View; public class ScrollView extends View {
  public ScrollView(Context c){} public void addView(View v){} }''',
+'android/window/OnBackInvokedCallback.java': '''package android.window; public interface OnBackInvokedCallback { void onBackInvoked(); }''',
+'android/window/OnBackInvokedDispatcher.java': '''package android.window; import java.util.*;
+ // 返回键 / 返回手势的登记处：只记登记与注销，宿主不派发真的手势（那要真机）。
+ public class OnBackInvokedDispatcher { public static final int PRIORITY_DEFAULT=0;
+  public final java.util.List<OnBackInvokedCallback> stack=new java.util.ArrayList<>();
+  public void registerOnBackInvokedCallback(int priority, OnBackInvokedCallback cb){stack.add(cb);}
+  public void unregisterOnBackInvokedCallback(OnBackInvokedCallback cb){stack.remove(cb);} }''',
 'android/app/Activity.java': '''package android.app; import android.content.*; import android.os.Bundle; import android.content.res.Resources; import android.view.View; import java.io.File;
  public class Activity extends Context { public static File testRoot; public static final int RESULT_OK=-1; private Intent intent=new Intent();
  public Activity(){super(testRoot);} public void onCreate(Bundle b){} protected void onResume(){} protected void onPause(){} protected void onNewIntent(Intent i){}
  protected void onActivityResult(int a,int b,Intent i){} protected void onSaveInstanceState(Bundle b){} protected void onDestroy(){} public Intent getIntent(){return intent;} public void setIntent(Intent i){intent=i;}
  public Resources getResources(){return new Resources();} public void setContentView(View v){} public void startActivityForResult(Intent i,int n){}
  public void startActivity(Intent i){} public void runOnUiThread(Runnable r){r.run();} public boolean isDestroyed(){return false;} public boolean isFinishing(){return false;}
- public int checkSelfPermission(String p){return 0;} public void requestPermissions(String[] p,int r){} public void onRequestPermissionsResult(int r,String[] p,int[] g){} }''',
+ public int checkSelfPermission(String p){return 0;} public void requestPermissions(String[] p,int r){} public void onRequestPermissionsResult(int r,String[] p,int[] g){}
+ public final android.window.OnBackInvokedDispatcher backDispatcher=new android.window.OnBackInvokedDispatcher();
+ public android.window.OnBackInvokedDispatcher getOnBackInvokedDispatcher(){return backDispatcher;} }''',
 'android/os/Looper.java': '''package android.os; public class Looper { public static Looper getMainLooper(){return new Looper();} }''',
 'android/os/Handler.java': '''package android.os; public class Handler { public Handler(Looper l){} public boolean postDelayed(Runnable r,long ms){return true;} public void removeCallbacks(Runnable r){} }''',
 'android/content/DialogInterface.java': '''package android.content; public interface DialogInterface {
@@ -173,7 +182,7 @@ STUBS = {
  mods_err_io=198, export_save_write_failed=199, export_save_other=200, settings_app_section=201, settings_game_section=202, report_problem=203,
  import_games=204, import_refresh=205, import_how=206, import_how_title=207, import_how_text=208, import_dismiss=209, import_running=210, import_opening=211,
  import_missing_img=212, import_missing_s2arm=213, import_pair_mismatch=214, import_format_unsupported=215, import_abi_mismatch=216, import_app_too_old=217,
- import_no_space=218, import_bad_file=219, import_failed_other=220, import_pack_too_old=221, import_no_space_need=222, import_game_running=223, import_version_mismatch=224, library_image_missing_title=225, library_image_missing_text=226, library_unusable_title=227, library_unusable_app_text=228, library_unusable_broken_text=229; } }''',
+ import_no_space=218, import_bad_file=219, import_failed_other=220, import_pack_too_old=221, import_no_space_need=222, import_game_running=223, import_version_mismatch=224, library_image_missing_title=225, library_image_missing_text=226, library_unusable_title=227, library_unusable_app_text=228, library_unusable_broken_text=229, panel_close=230; } }''',
 'org/s2arm/android/NativeBridge.java': '''package org.s2arm.android; final class NativeBridge {
  static RuntimeLibrary loaded(){throw new AssertionError("save import unexpectedly called");}
  static void load(RuntimeLibrary runtime,String apk,String[] splits,String nativeDir) throws RuntimeLibrary.Rejected {

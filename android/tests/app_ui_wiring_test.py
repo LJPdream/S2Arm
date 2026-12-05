@@ -101,7 +101,12 @@ def problems(src):
         need(f'appSection.addView({item});' in lib and f'gameSection.addView({item});' not in lib, 'sections: %s is an App setting' % item)
     for item in GAME_ITEMS:
         need(f'gameSection.addView({item});' in lib and f'appSection.addView({item});' not in lib, 'sections: %s is a Game setting' % item)
-    need(re.findall(r'more\.addView\((\w+)\)', lib) == ['appSection', 'gameSection'], 'sections: the panel holds only the two sections')
+    # 面板容器只装两节，外加面板顶上那颗看得见的关闭钮（29dae44b7 加的：它不属于任何一节，开哪节都在）；
+    #   别的任何东西直接挂到面板上（会两节都看得见）仍算红。
+    panel_children = re.findall(r'more\.addView\((\w+)\)', lib)
+    need(sorted(panel_children) == sorted(['closePanel', 'appSection', 'gameSection'])
+         or sorted(panel_children) == sorted(['appSection', 'gameSection']),
+         'sections: the panel holds only the two sections (plus the visible close button): %s' % panel_children)
     need('setText(R.string.settings_app_section)' in lib and 'setText(R.string.settings_game_section)' in lib, 'sections: both have a heading')
     toggle = body(lib, 'private void togglePanel(int section)')
     need('appSection.setVisibility(section == PANEL_APP ?' in toggle and 'gameSection.setVisibility(section == PANEL_GAME ?' in toggle,
@@ -183,6 +188,8 @@ class AppUiWiringTest(unittest.TestCase):
             ('shelf', 'if (inputs != null) inputs.registerInputDeviceListener(padWatch, null);\n', '', 'controller count: follows plug / unplug'),
             ('library', 'appSection.addView(ldnButton);', 'gameSection.addView(ldnButton);', 'sections: ldnButton is an App setting'),
             ('library', 'gameSection.addView(importSaveButton);', 'appSection.addView(importSaveButton);', 'sections: importSaveButton is a Game setting'),
+            ('library', 'more.addView(appSection); more.addView(gameSection);',
+             'more.addView(appSection); more.addView(gameSection); more.addView(quality);', 'sections: the panel holds only'),
             ('library', 'gameSection.setVisibility(section == PANEL_GAME ?', 'gameSection.setVisibility(true ?', 'sections: opening one hides the other'),
             ('shelf', 'refreshImports.setOnClickListener(v -> listener.refreshImports());', 'refreshImports.setOnClickListener(v -> { });',
              'empty library: Refresh and How to copy them in buttons'),
