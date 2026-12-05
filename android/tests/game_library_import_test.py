@@ -113,7 +113,7 @@ STUBS = {
  public void setOnCheckedChangeListener(OnCheckedChangeListener value){listener=value;} }''',
 'android/widget/CheckBox.java': '''package android.widget; import android.content.Context; public class CheckBox extends CompoundButton { public CheckBox(Context c){super(c);} }''',
 'android/widget/LinearLayout.java': '''package android.widget; import android.content.Context; import android.view.View; public class LinearLayout extends View {
- public static final int HORIZONTAL=0, VERTICAL=1; public LinearLayout(Context c){} public void setOrientation(int x){} public void setPadding(int a,int b,int c,int d){}
+ public static final int HORIZONTAL=0, VERTICAL=1; public LinearLayout(Context c){} public void setOrientation(int x){} public void setGravity(int g){} public void setPadding(int a,int b,int c,int d){}
  public final java.util.List<View> children=new java.util.ArrayList<>(); public void addView(View v){children.add(v);} public void addView(View v,LayoutParams p){children.add(v);v.layoutParams=p;} public void removeAllViews(){children.clear();}
  public static class LayoutParams { public final int width,height; public final float weight; public int marginEnd; public LayoutParams(int w,int h){this(w,h,0);} public LayoutParams(int w,int h,float g){width=w;height=h;weight=g;} public void setMarginEnd(int m){marginEnd=m;} } }''',
 'android/widget/RadioButton.java': '''package android.widget; import android.content.Context; public class RadioButton extends CompoundButton { public RadioButton(Context c){super(c);} }''',
@@ -122,10 +122,19 @@ STUBS = {
  private int checked=-1; private OnCheckedChangeListener listener; public RadioGroup(Context c){super(c);}
  public void check(int id){if(checked!=id){checked=id;if(listener!=null)listener.onCheckedChanged(this,id);}} public int getCheckedRadioButtonId(){return checked;}
  public void setOnCheckedChangeListener(OnCheckedChangeListener l){listener=l;} }''',
-'android/view/Gravity.java': '''package android.view; public class Gravity { public static final int END=8388613, BOTTOM=80, CENTER=17; }''',
+'android/view/Gravity.java': '''package android.view; public class Gravity { public static final int END=8388613, BOTTOM=80, CENTER=17, TOP=48, START=8388611, LEFT=3, RIGHT=5, CENTER_HORIZONTAL=1, CENTER_VERTICAL=16; }''',
 'android/widget/FrameLayout.java': '''package android.widget; import android.content.Context; import android.view.View; public class FrameLayout extends View {
  public static class LayoutParams { public LayoutParams(int w,int h){} public LayoutParams(int w,int h,int g){} }
  public FrameLayout(Context c){} public final java.util.List<View> children=new java.util.ArrayList<>(); public void addView(View v){children.add(v);} public void addView(View v,LayoutParams p){children.add(v);} }''',
+'org/s2arm/android/ShellStyle.java': '''package org.s2arm.android;
+ // 样式件的宿主替身：只留库页用到的签名，方法体空（外观只在真机上有意义）。
+ public final class ShellStyle { public static final int BACKGROUND=0xFF0E0E0F, SURFACE=0xFF1A1A1C, CREAM=0xFFFFF0D6, CREAM_SECTION=0xB8FFF0D6,
+  MUTED=0xFF91949B, READY=0xFF40D678, ATTENTION=0xFFFFC73D, HAIRLINE=0x14FFFFFF, TEXT=0xEBFFFFFF, TEXT_SECONDARY=0x99FFFFFF;
+  public static int dp(android.content.Context c,float v){return Math.round(v);}
+  public static void panel(android.view.View v){} public static void card(android.view.View v){} public static void sheet(android.view.View v){}
+  public static void spacing(android.widget.LinearLayout l){} public static void button(android.widget.Button b){} public static void chip(android.widget.Button b){}
+  public static void toggle(android.widget.CompoundButton b){} public static void pageTitle(android.widget.TextView t){}
+  public static void sectionHeading(android.widget.TextView t){} public static void label(android.widget.TextView t){} public static void note(android.widget.TextView t){} }''',
 'org/s2arm/android/LibraryShelf.java': '''package org.s2arm.android; import android.content.Context; import android.view.View; import java.io.File;
  final class LibraryShelf extends View { interface Listener { void play(String titleId); void openGameSettings(); void openControllers(); void openSettings(); void refreshImports(); void importHelp(); }
  static final java.util.List<String> added=new java.util.ArrayList<>();

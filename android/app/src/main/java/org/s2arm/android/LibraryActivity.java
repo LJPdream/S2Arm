@@ -34,6 +34,9 @@ public final class LibraryActivity extends Activity {
     private int panelWidth;
     private LinearLayout more;
     private android.widget.ScrollView moreScroll;
+    // 面板顶上固定的一行（这一节的名字 + 看得见的关闭钮）：不跟内容滚走，内容从它下面滚过去
+    private LinearLayout panelHeader;
+    private TextView appTitle, gameTitle;
     // 右侧面板分两节，各由一个圆钮打开（同 iOS：齿轮开 App 自己的设置，调节图标开正中这款的「游戏设置」）
     static final int PANEL_APP = 0, PANEL_GAME = 1;
     private LinearLayout appSection, gameSection;
@@ -103,28 +106,43 @@ public final class LibraryActivity extends Activity {
         //   齿轮开「App 设置」（导入说明、画质、帧率显示、联机、诊断）；两节共用右侧一块面板。
         float density = getResources().getDisplayMetrics().density;
         android.widget.FrameLayout root = new android.widget.FrameLayout(this);
-        more = new LinearLayout(this); more.setOrientation(LinearLayout.VERTICAL);
         int pad = Math.round(20 * density);
-        more.setPadding(pad, pad, pad, pad);
-        appSection = new LinearLayout(this); appSection.setOrientation(LinearLayout.VERTICAL);
-        gameSection = new LinearLayout(this); gameSection.setOrientation(LinearLayout.VERTICAL);
-        Button closePanel = new Button(this);   // 看得见的关闭：面板顶上第一行
+        // 右侧面板：顶上固定一行（这一节的名字 + 看得见的关闭钮），下面是可滚的那一节卡片。
+        //   关闭钮不跟内容滚走；面板开着时点面板外面（遮罩）、点关闭钮、按返回键 / 返回手势都收起（同一个 closePanel）。
+        int headerHeight = Math.round(76 * density);
+        panelHeader = new LinearLayout(this); panelHeader.setOrientation(LinearLayout.VERTICAL);
+        panelHeader.setVisibility(android.view.View.GONE);
+        ShellStyle.panel(panelHeader);
+        LinearLayout headerRow = new LinearLayout(this); headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        headerRow.setPadding(pad, pad, pad, pad / 2);
+        appTitle = new TextView(this); appTitle.setText(R.string.settings_app_section); ShellStyle.pageTitle(appTitle);
+        gameTitle = new TextView(this); gameTitle.setText(R.string.settings_game_section); ShellStyle.pageTitle(gameTitle);
+        gameTitle.setVisibility(android.view.View.GONE);
+        headerRow.addView(appTitle, new LinearLayout.LayoutParams(0, -2, 1f));
+        headerRow.addView(gameTitle, new LinearLayout.LayoutParams(0, -2, 1f));
+        Button closePanel = new Button(this);   // 看得见的关闭：面板顶上固定那一行
         closePanel.setText("✕  " + getString(R.string.panel_close));
         closePanel.setOnClickListener(v -> closePanel());
-        more.addView(closePanel);
+        ShellStyle.chip(closePanel);
+        headerRow.addView(closePanel);
+        panelHeader.addView(headerRow);
+        android.view.View headerLine = new android.view.View(this);
+        headerLine.setBackgroundColor(ShellStyle.HAIRLINE);
+        panelHeader.addView(headerLine, new LinearLayout.LayoutParams(-1, Math.max(1, Math.round(density))));
+        more = new LinearLayout(this); more.setOrientation(LinearLayout.VERTICAL);
+        more.setPadding(pad, headerHeight + Math.round(12 * density), pad, pad);   // 内容从固定标题行下面开始；滚上去时从标题行底下过去
+        appSection = new LinearLayout(this); appSection.setOrientation(LinearLayout.VERTICAL);
+        gameSection = new LinearLayout(this); gameSection.setOrientation(LinearLayout.VERTICAL);
+        ShellStyle.card(appSection); ShellStyle.card(gameSection);
+        ShellStyle.spacing(appSection); ShellStyle.spacing(gameSection);
         more.addView(appSection); more.addView(gameSection);
-        TextView appHeader = new TextView(this); appHeader.setText(R.string.settings_app_section);
-        appHeader.setTextColor(0xFFFFFFFF); appHeader.setTextSize(20); appHeader.setPadding(0, 0, 0, pad / 2);
-        appSection.addView(appHeader);
-        TextView gameHeader = new TextView(this); gameHeader.setText(R.string.settings_game_section);
-        gameHeader.setTextColor(0xFFFFFFFF); gameHeader.setTextSize(20);
-        gameSection.addView(gameHeader);
         // 这一节对准的是哪一款（面板打开时正中那张卡片）
-        modsGame = new TextView(this); modsGame.setTextColor(0xFFB0B0B0); modsGame.setTextSize(12); modsGame.setPadding(0, 0, 0, pad / 2);
+        modsGame = new TextView(this); ShellStyle.note(modsGame);
         gameSection.addView(modsGame);
         // 面板项多了（加了 mod 一节）横屏放不下：整块可滚
         moreScroll = new android.widget.ScrollView(this); moreScroll.setVisibility(android.view.View.GONE);
-        moreScroll.setBackgroundColor(0xF01A1A1C);
+        ShellStyle.panel(moreScroll);
         moreScroll.addView(more);
         shelf = new LibraryShelf(this, new LibraryShelf.Listener() {
             @Override public void play(String titleId) { launch(titleId); }
@@ -143,22 +161,22 @@ public final class LibraryActivity extends Activity {
         root.addView(column, new android.widget.FrameLayout.LayoutParams(-1, -1));
         // 停帧救场关掉的帧率补丁（StallOff）：正中那款有标记才出这一行（放在面板最上面：面板要滚动，放底下玩家看不到），「重新打开」删标记、下次起局照常开
         stallRow = new LinearLayout(this); stallRow.setOrientation(LinearLayout.VERTICAL);
-        TextView stallNote = new TextView(this); stallNote.setText(R.string.stall_off_note); stallNote.setTextColor(0xFFFFFFFF);
+        TextView stallNote = new TextView(this); stallNote.setText(R.string.stall_off_note); ShellStyle.note(stallNote);
         stallRow.addView(stallNote);
-        Button stallReopen = new Button(this); stallReopen.setText(R.string.stall_reopen);
+        Button stallReopen = new Button(this); stallReopen.setText(R.string.stall_reopen); ShellStyle.button(stallReopen);
         stallReopen.setOnClickListener(v -> reopenStall());
         stallRow.addView(stallReopen);
         stallRow.setVisibility(android.view.View.GONE);
         gameSection.addView(stallRow);
         // 导入游戏：每款两个文件（.s2arm + .img）放进「放这里导入」，App 启动 / 回前台自动扫；这颗钮开说明，说明里有「刷新」。
         //   原来的「导入游戏包…」（选资源包文件夹）和「原地使用游戏文件夹…」认的是带 manifest.json 的资源包目录，两件套下玩家手里没有这种目录，去掉
-        Button importButton = new Button(this); importButton.setText(R.string.import_games);
+        Button importButton = new Button(this); importButton.setText(R.string.import_games); ShellStyle.button(importButton);
         importButton.setOnClickListener(v -> showImportHelp());
         appSection.addView(importButton);
         android.content.SharedPreferences display = getSharedPreferences("display", MODE_PRIVATE);
         fpsOverlay = new CheckBox(this);
         fpsOverlay.setText(R.string.fps_overlay_show);
-        fpsOverlay.setTextColor(0xFFFFFFFF);
+        ShellStyle.toggle(fpsOverlay);
         fpsOverlay.setChecked(display.getBoolean("fps", false));
         fpsOverlay.setOnCheckedChangeListener((button, checked) -> {
             if (display.getBoolean("fps", false) != checked)
@@ -171,7 +189,7 @@ public final class LibraryActivity extends Activity {
         android.widget.RadioButton high = new android.widget.RadioButton(this), saver = new android.widget.RadioButton(this);
         high.setId(android.view.View.generateViewId()); saver.setId(android.view.View.generateViewId());
         high.setText(R.string.quality_high); saver.setText(R.string.quality_saver);
-        high.setTextColor(0xFFFFFFFF); saver.setTextColor(0xFFFFFFFF);
+        ShellStyle.toggle(high); ShellStyle.toggle(saver);
         quality.addView(high); quality.addView(saver);
         quality.check(display.getBoolean("quality_high", false) ? high.getId() : saver.getId());
         quality.setOnCheckedChangeListener((group, id) -> {
@@ -180,39 +198,40 @@ public final class LibraryActivity extends Activity {
         });
         appSection.addView(quality);
         android.widget.TextView qualityNote = new android.widget.TextView(this);
-        qualityNote.setText(R.string.quality_note); qualityNote.setTextColor(0xFFB0B0B0); qualityNote.setTextSize(12);
+        qualityNote.setText(R.string.quality_note); ShellStyle.note(qualityNote);
         appSection.addView(qualityNote);
-        Button ldnButton = new Button(this); ldnButton.setText(R.string.ldn_settings);
+        Button ldnButton = new Button(this); ldnButton.setText(R.string.ldn_settings); ShellStyle.button(ldnButton);
         ldnButton.setOnClickListener(v -> AndroidLdnSettings.show(this));
         appSection.addView(ldnButton);
         // #528 item 15: works without any game; the bundle goes to whatever app the player picks.
         // 故障报修（同 iOS 设置里唯一的诊断入口）：上传换短码；导出 / 保存到文件放在报修页底部当退路
         //   （有的分享面板，比如小米的，没有「存成文件」，系统文件选择器总有），两条都用这颗钮显示忙碌状态。
         Button exportButton = new Button(this); exportButton.setText(R.string.report_problem);
+        ShellStyle.button(exportButton);
         exportButton.setOnClickListener(v -> ReportDialog.show(this, () -> exportDiagnostics(exportButton, false), () -> exportDiagnostics(exportButton, true)));
         appSection.addView(exportButton);
         importSaveButton = new Button(this);
-        importSaveButton.setText(R.string.import_save);
+        importSaveButton.setText(R.string.import_save); ShellStyle.button(importSaveButton);
         importSaveButton.setOnClickListener(v -> pickSave());
         gameSection.addView(importSaveButton);
         // #528 第 12 项：导出当前存档 / 恢复前备份（文案同 iOS 存档页 save.export / save.exportBackup）
         exportSaveButton = new Button(this);
-        exportSaveButton.setText(R.string.export_save);
+        exportSaveButton.setText(R.string.export_save); ShellStyle.button(exportSaveButton);
         exportSaveButton.setOnClickListener(v -> exportSave(false));
         gameSection.addView(exportSaveButton);
         exportBackupButton = new Button(this);
-        exportBackupButton.setText(R.string.export_save_backup);
+        exportBackupButton.setText(R.string.export_save_backup); ShellStyle.button(exportBackupButton);
         exportBackupButton.setOnClickListener(v -> exportSave(true));
         gameSection.addView(exportBackupButton);
         patchesButton = new Button(this);
-        patchesButton.setText(R.string.cpatch_open);
+        patchesButton.setText(R.string.cpatch_open); ShellStyle.button(patchesButton);
         patchesButton.setVisibility(android.view.View.GONE);
         patchesButton.setOnClickListener(v -> {
             if (patchesTable != null && patchesTitle != null) CommunityPatchSettings.show(this, patchesTitle, patchesTable);
         });
         gameSection.addView(patchesButton);
         languageButton = new Button(this);
-        languageButton.setText(R.string.game_language);
+        languageButton.setText(R.string.game_language); ShellStyle.button(languageButton);
         languageButton.setVisibility(android.view.View.GONE);
         languageButton.setOnClickListener(v -> {
             String titleId = languageTitle;
@@ -220,31 +239,32 @@ public final class LibraryActivity extends Activity {
         });
         gameSection.addView(languageButton);
         languageNote = new TextView(this);
-        languageNote.setTextColor(0xFFB0B0B0);
+        ShellStyle.note(languageNote);
         languageNote.setVisibility(android.view.View.GONE);
         gameSection.addView(languageNote);
         // 资源替换类 mod（口径同 pack/jobs/mods.py）：按游戏放，落到这款起局用的 state 目录 mods/（GameMods.modsDir），下次起局叠上
-        TextView modsHeader = new TextView(this); modsHeader.setText(R.string.mods_title); modsHeader.setTextColor(0xFFFFFFFF);
+        TextView modsHeader = new TextView(this); modsHeader.setText(R.string.mods_title); ShellStyle.sectionHeading(modsHeader);
         gameSection.addView(modsHeader);
-        modsZip = new Button(this); modsZip.setText(R.string.mods_import_zip);
+        modsZip = new Button(this); modsZip.setText(R.string.mods_import_zip); ShellStyle.button(modsZip);
         modsZip.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK_MOD_ZIP));
         gameSection.addView(modsZip);
-        modsFolder = new Button(this); modsFolder.setText(R.string.mods_import_folder);
+        modsFolder = new Button(this); modsFolder.setText(R.string.mods_import_folder); ShellStyle.button(modsFolder);
         modsFolder.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_MOD_DIR));
         gameSection.addView(modsFolder);
         modsList = new LinearLayout(this); modsList.setOrientation(LinearLayout.VERTICAL);
         gameSection.addView(modsList);
         TextView modsNote = new TextView(this);
-        modsNote.setText(R.string.mods_note); modsNote.setTextColor(0xFFB0B0B0); modsNote.setTextSize(12);
+        modsNote.setText(R.string.mods_note); ShellStyle.note(modsNote);
         gameSection.addView(modsNote);
-        panelWidth = Math.round(320 * density);
+        panelWidth = Math.round(340 * density);
         scrim = new android.view.View(this);
         scrim.setBackgroundColor(0x66000000);
         scrim.setVisibility(android.view.View.GONE);
         scrim.setOnClickListener(v -> closePanel());
         root.addView(scrim, new android.widget.FrameLayout.LayoutParams(-1, -1));   // 在面板之前加：盖住面板以外的部分，面板本身照常可点
         root.addView(moreScroll, new android.widget.FrameLayout.LayoutParams(panelWidth, -1, android.view.Gravity.END));   // 在 column 之后加：面板盖在提示和状态行上面
+        root.addView(panelHeader, new android.widget.FrameLayout.LayoutParams(panelWidth, -2, android.view.Gravity.END));   // 标题行在面板之上：内容滚到它底下时盖住
         notice = new LinearLayout(this); notice.setOrientation(LinearLayout.VERTICAL); notice.setVisibility(android.view.View.GONE);
         notice.setPadding(pad, pad / 2, pad, pad / 2); notice.setBackgroundColor(0xE6332A12);
         noticeText = new TextView(this); noticeText.setTextColor(0xFFFFFFFF);
@@ -266,13 +286,13 @@ public final class LibraryActivity extends Activity {
         // 用 S2Arm 打开 .s2arm 的过场：盖在游戏库正中，「正在导入 X…」→ 成功收起并转到这款 / 没成说玩家句（缺 .img 时旁边给「怎么拷进来」）。
         //   「知道了」随时能关：关了导入照常在后台做完，结论照样上状态行
         opening = new LinearLayout(this); opening.setOrientation(LinearLayout.VERTICAL); opening.setVisibility(android.view.View.GONE);
-        opening.setPadding(pad, pad, pad, pad); opening.setBackgroundColor(0xF01A1A1C);
-        openingText = new TextView(this); openingText.setTextColor(0xFFFFFFFF); openingText.setTextSize(16);
+        ShellStyle.sheet(opening);
+        openingText = new TextView(this); ShellStyle.label(openingText);
         opening.addView(openingText);
         LinearLayout openingActions = new LinearLayout(this);
-        openingHelp = new Button(this); openingHelp.setText(R.string.import_how);
+        openingHelp = new Button(this); openingHelp.setText(R.string.import_how); ShellStyle.button(openingHelp);
         openingHelp.setOnClickListener(v -> showImportHelp());
-        Button openingClose = new Button(this); openingClose.setText(R.string.import_dismiss);
+        Button openingClose = new Button(this); openingClose.setText(R.string.import_dismiss); ShellStyle.button(openingClose);
         openingClose.setOnClickListener(v -> hideOpening());
         openingActions.addView(openingHelp); openingActions.addView(openingClose);
         opening.addView(openingActions);
@@ -330,7 +350,10 @@ public final class LibraryActivity extends Activity {
         panelShown = open ? section : -1;
         appSection.setVisibility(section == PANEL_APP ? android.view.View.VISIBLE : android.view.View.GONE);
         gameSection.setVisibility(section == PANEL_GAME ? android.view.View.VISIBLE : android.view.View.GONE);
+        appTitle.setVisibility(section == PANEL_APP ? android.view.View.VISIBLE : android.view.View.GONE);
+        gameTitle.setVisibility(section == PANEL_GAME ? android.view.View.VISIBLE : android.view.View.GONE);
         moreScroll.setVisibility(open ? android.view.View.VISIBLE : android.view.View.GONE);
+        panelHeader.setVisibility(open ? android.view.View.VISIBLE : android.view.View.GONE);
         scrim.setVisibility(open ? android.view.View.VISIBLE : android.view.View.GONE);
         // 面板开着时提示让出右边：三个按钮都露在面板左边，面板最下面几行也点得到
         noticeParams.setMarginEnd(open ? panelWidth : 0);
@@ -586,7 +609,7 @@ public final class LibraryActivity extends Activity {
         modsList.removeAllViews();
         if (list == null) return;
         if (list.isEmpty()) {
-            TextView none = new TextView(this); none.setText(getString(R.string.mods_none)); none.setTextColor(0xFFB0B0B0);
+            TextView none = new TextView(this); none.setText(getString(R.string.mods_none)); ShellStyle.note(none);
             modsList.addView(none);
             return;
         }
@@ -594,12 +617,12 @@ public final class LibraryActivity extends Activity {
             LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
             CheckBox on = new CheckBox(this);
             on.setText(getString(R.string.mods_item, m.name, m.files, GameMods.size(m.bytes)));
-            on.setTextColor(0xFFFFFFFF);
+            ShellStyle.toggle(on);
             on.setChecked(m.enabled);   // 先摆状态再挂回调：摆状态不算玩家点
             on.setOnCheckedChangeListener((button, checked) -> mods((home, id) -> { GameMods.setEnabled(home, m.name, checked); return null; }));
-            Button remove = new Button(this); remove.setText(R.string.mods_remove);
+            Button remove = new Button(this); remove.setText(R.string.mods_remove); ShellStyle.button(remove);
             remove.setOnClickListener(v -> mods((home, id) -> { GameMods.remove(home, m.name); return null; }));
-            row.addView(on); row.addView(remove);
+            row.addView(on, new LinearLayout.LayoutParams(0, -2, 1f)); row.addView(remove);
             modsList.addView(row);
         }
     }

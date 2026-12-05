@@ -4,9 +4,10 @@
 """Back-key / close regression for Android panels (method boundary, not a UI simulator).
 Extracts the production LibraryActivity closePanel/togglePanel and MainActivity onGameBack unchanged,
 compiles them against fake views and a fake OnBackInvokedDispatcher, and checks:
-- library panel: open registers exactly one back callback and shows the scrim; back / close button / scrim
-  all route to closePanel, which hides panel + scrim and unregisters; switching sections keeps it open;
-  closePanel on a closed panel does nothing;
+- library panel: open registers exactly one back callback and shows the scrim and the fixed header (title of
+  the opened section); back / close button / scrim all route to closePanel, which hides panel + header +
+  scrim and unregisters; switching sections keeps it open and moves the header title; closePanel on a
+  closed panel does nothing;
 - in game: back while editing touch buttons cancels the edit (endTouchEdit + loadTouchLayout), otherwise stops;
 - manifest: library, main and game activities opt in to enableOnBackInvokedCallback (Android 13+ ignores the callback without it).
 Real gesture dispatch and drawing need device validation.
@@ -64,7 +65,8 @@ public class PanelBackFixture {
         static final int PANEL_APP=0, PANEL_GAME=1;
         int panelShown=-1; boolean panelBackRegistered; int panelWidth=600;
         android.view.View appSection=new android.view.View(), gameSection=new android.view.View(),
-            moreScroll=new android.view.View(), scrim=new android.view.View();
+            moreScroll=new android.view.View(), scrim=new android.view.View(),
+            panelHeader=new android.view.View(), appTitle=new android.view.View(), gameTitle=new android.view.View();
         Params noticeParams=new Params(); Notice notice=new Notice(); Shelf shelf=new Shelf();
         int modsOpened;
         void openMods(String id) { modsOpened++; }
@@ -92,19 +94,21 @@ public class PanelBackFixture {
         check(l.panelShown==-1 && !shown(l.moreScroll) && l.dispatcher.stack.isEmpty(), "closePanel on a closed panel does nothing");
         l.togglePanel(LibraryFixture.PANEL_APP);
         check(shown(l.moreScroll) && shown(l.scrim) && shown(l.appSection) && !shown(l.gameSection), "open app panel: panel, scrim and app section shown");
+        check(shown(l.panelHeader) && shown(l.appTitle) && !shown(l.gameTitle), "open app panel: fixed header shows the App settings title");
         check(l.dispatcher.stack.size()==1, "open: exactly one back callback registered");
         check(l.noticeParams.marginEnd==l.panelWidth, "open: notice leaves room for the panel");
         l.togglePanel(LibraryFixture.PANEL_GAME);
         check(shown(l.moreScroll) && shown(l.scrim) && shown(l.gameSection) && !shown(l.appSection) && l.modsOpened==1, "switch section: panel stays open on game section and reloads it");
+        check(shown(l.panelHeader) && shown(l.gameTitle) && !shown(l.appTitle), "switch section: the fixed header follows to the Game settings title");
         check(l.dispatcher.stack.size()==1, "switch section: still one back callback");
         check(l.dispatcher.back(), "back with panel open is taken by the panel");
-        check(l.panelShown==-1 && !shown(l.moreScroll) && !shown(l.scrim), "back closes panel and scrim");
+        check(l.panelShown==-1 && !shown(l.moreScroll) && !shown(l.scrim) && !shown(l.panelHeader), "back closes panel, header and scrim");
         check(l.dispatcher.stack.isEmpty() && !l.panelBackRegistered, "back: callback unregistered, next back leaves the page");
         check(l.noticeParams.marginEnd==0, "closed: notice gets its full width back");
         l.togglePanel(LibraryFixture.PANEL_APP); l.togglePanel(LibraryFixture.PANEL_APP);
         check(!shown(l.moreScroll) && l.dispatcher.stack.isEmpty(), "same round button again closes and unregisters");
         l.togglePanel(LibraryFixture.PANEL_APP); l.closePanel();
-        check(!shown(l.moreScroll) && !shown(l.scrim) && l.dispatcher.stack.isEmpty(), "close button / scrim path (closePanel) closes and unregisters");
+        check(!shown(l.moreScroll) && !shown(l.scrim) && !shown(l.panelHeader) && l.dispatcher.stack.isEmpty(), "close button / scrim path (closePanel) closes and unregisters");
 
         GameFixture g=new GameFixture(); g.touchPad.editing=true; g.onGameBack();
         check(g.events.equals(List.of("end_edit","load_layout")), "in game, back while editing touch buttons cancels the edit only: " + g.events);
