@@ -287,9 +287,9 @@ public class MainActivity extends Activity
             frameRate = new FrameRateOverlay(this);
             root.addView(frameRate, fpsLayout);
             stallText = new TextView(this);
-            stallText.setTextColor(0xFFFFFFFF); stallText.setTextSize(15); stallText.setBackgroundColor(0xCC000000);
+            ShellStyle.overlayText(stallText); ShellStyle.overlay(stallText);   // 盖在游戏画面上：深色半透明底 + 细线 + 圆角
             stallText.setGravity(android.view.Gravity.CENTER); stallText.setClickable(false); stallText.setFocusable(false);
-            { int sp = Math.round(10 * getResources().getDisplayMetrics().density); stallText.setPadding(sp * 2, sp, sp * 2, sp); }
+            { int sp = ShellStyle.dp(this, 10); stallText.setPadding(sp * 2, sp, sp * 2, sp); }
             stallText.setVisibility(android.view.View.GONE);
             FrameLayout.LayoutParams stallLayout = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -298,13 +298,14 @@ public class MainActivity extends Activity
             root.addView(stallText, stallLayout);
             fpsCapBar = new LinearLayout(this);
             fpsCapBar.setOrientation(LinearLayout.VERTICAL);
-            fpsCapBar.setBackgroundColor(0xCC000000);
-            { int sp = Math.round(10 * getResources().getDisplayMetrics().density); fpsCapBar.setPadding(sp * 2, sp, sp * 2, sp); }
+            ShellStyle.overlay(fpsCapBar); ShellStyle.spacing(fpsCapBar);   // 文字与「改回 60 帧」之间留 8
+            { int sp = ShellStyle.dp(this, 10); fpsCapBar.setPadding(sp * 2, sp, sp * 2, sp); }
             fpsCapText = new TextView(this);
-            fpsCapText.setTextColor(0xFFFFFFFF); fpsCapText.setTextSize(15); fpsCapText.setClickable(false); fpsCapText.setFocusable(false);
+            ShellStyle.overlayText(fpsCapText); fpsCapText.setClickable(false); fpsCapText.setFocusable(false);
             fpsCapBar.addView(fpsCapText);
             fpsCapRetry = new android.widget.Button(this);
             fpsCapRetry.setText(R.string.fps_cap_retry);
+            ShellStyle.button(fpsCapRetry);
             fpsCapRetry.setOnClickListener(v -> fpsCapRetryPressed());
             fpsCapBar.addView(fpsCapRetry);
             fpsCapBar.setVisibility(android.view.View.GONE);
@@ -697,11 +698,12 @@ public class MainActivity extends Activity
             page.addView(title, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         }
         loadSpinner = new android.widget.ProgressBar(this);
+        loadSpinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(ShellStyle.TEXT));   // iOS 的转圈是白的，不跟系统强调色走
         LinearLayout.LayoutParams spin = new LinearLayout.LayoutParams(Math.round(32 * dp), Math.round(32 * dp));
         spin.topMargin = Math.round(22 * dp);
         page.addView(loadSpinner, spin);
         loadText = new TextView(this);
-        loadText.setText(R.string.load_starting); loadText.setTextColor(0xB3FFFFFF); loadText.setTextSize(15);
+        loadText.setText(R.string.load_starting); loadText.setTextColor(ShellStyle.TEXT_SECONDARY); loadText.setTextSize(15);   // iOS 加载页副标题 15sp、secondaryLabelColor
         loadText.setGravity(android.view.Gravity.CENTER);
         LinearLayout.LayoutParams line = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         line.topMargin = Math.round(14 * dp);
@@ -1572,7 +1574,8 @@ public class MainActivity extends Activity
         if (ingameButtons != null) ingameButtons.setShown(false);   // 同 iOS：编辑期间不显示齿轮 / 报修钮
         touchEditBar = new LinearLayout(this);
         touchEditBar.setOrientation(LinearLayout.VERTICAL);
-        touchEditBar.setBackgroundColor(0xE6101820);
+        ShellStyle.overlay(touchEditBar); ShellStyle.spacing(touchEditBar);   // 盖在游戏画面上：深色半透明底 + 细线 + 圆角；两行按钮之间留 8
+        { int pad = ShellStyle.dp(this, 10); touchEditBar.setPadding(pad, pad, pad, pad); }
         String[] names = {getString(R.string.touch_edit_save), getString(R.string.touch_edit_default), getString(R.string.touch_edit_cancel), getString(R.string.touch_appearance_smaller), getString(R.string.touch_appearance_larger)};
         Runnable[] actions = {this::saveTouchEdit, () -> { endTouchEdit(); resetTouchLayout(); }, () -> { endTouchEdit(); loadTouchLayout(); }, () -> resizeTouchButtons(0.9), () -> resizeTouchButtons(1.0 / 0.9)};
         LinearLayout row = null;
@@ -1584,9 +1587,14 @@ public class MainActivity extends Activity
             }
             android.widget.Button button = new android.widget.Button(this);
             button.setText(names[i]);
+            ShellStyle.button(button);
             Runnable action = actions[i];
             button.setOnClickListener(v -> action.run());
-            row.addView(button);
+            // 换了圆角描边的钮以后相邻两颗会连成一片：每颗左右各留 4，相邻两颗之间 8
+            LinearLayout.LayoutParams spaced = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            spaced.leftMargin = spaced.rightMargin = ShellStyle.dp(this, 4);
+            row.addView(button, spaced);
         }
         touchPad.setEditDragListener(dragging -> {
             if (touchEditBar == null) return;

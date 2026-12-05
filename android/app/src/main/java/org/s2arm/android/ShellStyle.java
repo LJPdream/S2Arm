@@ -154,6 +154,25 @@ final class ShellStyle {
         text(view, 12.5f, Typeface.NORMAL, MUTED);
     }
 
+    /** 游戏内浮层（盖在游戏画面上；iOS 游戏内提示条 dprompt.m 的底是深色材质 + 圆角 16）：
+     *  黑 80% 底、圆角 16、1 dp 白 14% 描边（描边同顶栏胶囊 ChipButtonStyle，底下是亮画面时也分得出边）。内边距由调用方按各自那条的大小给。 */
+    static void overlay(View view) {
+        Context context = view.getContext();
+        view.setBackground(fill(0xCC000000, dp(context, 16), 0x24FFFFFF, dp(context, 1)));
+    }
+
+    /** 游戏内浮层里的一行字（iOS 提示条正文 14sp）：白 92%。 */
+    static void overlayText(TextView view) {
+        text(view, 14, Typeface.NORMAL, TEXT);
+    }
+
+    /** 游戏内的小胶囊（帧率那一行；iOS hud.m 简版性能浮层是圆角 9 的小胶囊）：
+     *  黑 69% 底、圆角 9、1 dp 白 14% 描边。iOS 那条用黑 55%；安卓这条压在画面正中上方、底下常是亮的天，留原来更深的黑 69% 才读得清。 */
+    static void overlayPill(View view) {
+        Context context = view.getContext();
+        view.setBackground(fill(0xB0000000, dp(context, 9), 0x24FFFFFF, dp(context, 1)));
+    }
+
     private static void text(TextView view, float sp, int style, int color) {
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         view.setTypeface(Typeface.create(Typeface.DEFAULT, style));

@@ -30,9 +30,9 @@ final class FrameRateOverlay extends TextView {
         super(context);
         format = context.getString(R.string.fps_overlay_brief);
         setTextColor(0xFFFFFFFF);
-        setTextSize(14);
-        setTypeface(android.graphics.Typeface.MONOSPACE);
-        setBackgroundColor(0xB0000000);
+        setTextSize(12);   // iOS 简版性能浮层 12pt
+        setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD));   // iOS 那条是 semibold 等宽数字
+        ShellStyle.overlayPill(this);   // 黑 69% 底、圆角 9、白 14% 描边：盖在亮画面上也读得清
         int pad = Math.round(6 * getResources().getDisplayMetrics().density);
         setPadding(pad * 2, pad, pad * 2, pad);
         setClickable(false);
