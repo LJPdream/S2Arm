@@ -262,9 +262,18 @@ public final class LibraryActivity extends Activity {
         scrim.setBackgroundColor(0x66000000);
         scrim.setVisibility(android.view.View.GONE);
         scrim.setOnClickListener(v -> closePanel());
-        root.addView(scrim, new android.widget.FrameLayout.LayoutParams(-1, -1));   // 在面板之前加：盖住面板以外的部分，面板本身照常可点
-        root.addView(moreScroll, new android.widget.FrameLayout.LayoutParams(panelWidth, -1, android.view.Gravity.END));   // 在 column 之后加：面板盖在提示和状态行上面
-        root.addView(panelHeader, new android.widget.FrameLayout.LayoutParams(panelWidth, -2, android.view.Gravity.END));   // 标题行在面板之上：内容滚到它底下时盖住
+        // 面板和遮罩都从顶栏下面开始：三个圆钮留在面板上面、照常可点（再点同一个收起、点另一个换到那一节）。
+        //   顶栏高 56 dp（LibraryShelf：上 12 + 圆钮 44），再留 8 dp。
+        int belowBar = Math.round(64 * density);
+        android.widget.FrameLayout.LayoutParams scrimParams = new android.widget.FrameLayout.LayoutParams(-1, -1);
+        scrimParams.topMargin = belowBar;
+        root.addView(scrim, scrimParams);   // 在面板之前加：盖住面板以外的部分，面板本身照常可点
+        android.widget.FrameLayout.LayoutParams panelParams = new android.widget.FrameLayout.LayoutParams(panelWidth, -1, android.view.Gravity.END);
+        panelParams.topMargin = belowBar;
+        root.addView(moreScroll, panelParams);   // 在 column 之后加：面板盖在提示和状态行上面
+        android.widget.FrameLayout.LayoutParams headerParams = new android.widget.FrameLayout.LayoutParams(panelWidth, -2, android.view.Gravity.END);
+        headerParams.topMargin = belowBar;
+        root.addView(panelHeader, headerParams);   // 标题行在面板之上：内容滚到它底下时盖住
         notice = new LinearLayout(this); notice.setOrientation(LinearLayout.VERTICAL); notice.setVisibility(android.view.View.GONE);
         notice.setPadding(pad, pad / 2, pad, pad / 2); notice.setBackgroundColor(0xE6332A12);
         noticeText = new TextView(this); noticeText.setTextColor(0xFFFFFFFF);

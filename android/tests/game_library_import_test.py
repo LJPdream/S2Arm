@@ -124,7 +124,7 @@ STUBS = {
  public void setOnCheckedChangeListener(OnCheckedChangeListener l){listener=l;} }''',
 'android/view/Gravity.java': '''package android.view; public class Gravity { public static final int END=8388613, BOTTOM=80, CENTER=17, TOP=48, START=8388611, LEFT=3, RIGHT=5, CENTER_HORIZONTAL=1, CENTER_VERTICAL=16; }''',
 'android/widget/FrameLayout.java': '''package android.widget; import android.content.Context; import android.view.View; public class FrameLayout extends View {
- public static class LayoutParams { public LayoutParams(int w,int h){} public LayoutParams(int w,int h,int g){} }
+ public static class LayoutParams { public int topMargin; public LayoutParams(int w,int h){} public LayoutParams(int w,int h,int g){} }
  public FrameLayout(Context c){} public final java.util.List<View> children=new java.util.ArrayList<>(); public void addView(View v){children.add(v);} public void addView(View v,LayoutParams p){children.add(v);} }''',
 'org/s2arm/android/ShellStyle.java': '''package org.s2arm.android;
  // 样式件的宿主替身：只留库页用到的签名，方法体空（外观只在真机上有意义）。
